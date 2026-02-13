@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gửi người anh yêu</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- CÀI ĐẶT CHUNG --- */
+        :root {
+            --primary-color: #ff4d6d;
+            --text-color: #fff0f3;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: radial-gradient(circle at center, #2e1c2b 0%, #000000 100%);
+            color: var(--text-color);
+            font-family: 'Quicksand', sans-serif;
+            overflow: hidden; /* Chặn cuộn chuột */
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* --- BACKGROUND MƯA TIM --- */
+        #canvas-bg {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0; pointer-events: none;
+        }
+
+        /* --- NÚT NHẠC (DỰ PHÒNG) --- */
+        #music-control {
+            position: fixed; bottom: 20px; right: 20px; z-index: 9999;
+            background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(5px);
+            padding: 10px; border-radius: 50%; cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.5); width: 50px; height: 50px;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 24px; animation: spin 4s linear infinite; display: none;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .paused { animation-play-state: paused !important; opacity: 0.5; }
+
+        /* --- MÀN HÌNH CHỜ (START) --- */
+        #start-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); display: flex; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 9999; transition: opacity 1s;
+        }
+        .start-btn, .next-btn {
+            padding: 15px 40px; font-size: 20px; background: var(--primary-color); color: white;
+            border: none; border-radius: 50px; cursor: pointer; font-family: 'Dancing Script', cursive;
+            box-shadow: 0 0 15px rgba(255, 77, 109, 0.6); transition: transform 0.3s; margin-top: 20px; z-index: 100;
+        }
+        .start-btn:hover, .next-btn:hover { transform: scale(1.1); }
+
+        /* --- HIỆU ỨNG CHUYỂN SLIDE --- */
+        .slide-container { position: relative; width: 100%; height: 100%; z-index: 1; }
+        .slide {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            opacity: 0; visibility: hidden; transition: all 1.5s ease-in-out; transform: scale(0.9);
+        }
+        .slide.active { opacity: 1; visibility: visible; transform: scale(1); }
+
+        /* --- SLIDE 1: ẢNH ĐẠI DIỆN --- */
+        .couple-photo { display: flex; gap: 30px; margin-bottom: 30px; align-items: center; }
+        .photo-frame {
+            width: 150px; height: 150px; border-radius: 50%; border: 4px solid var(--primary-color);
+            overflow: hidden; box-shadow: 0 0 20px var(--primary-color); animation: float 3s ease-in-out infinite;
+        }
+        .photo-frame img { width: 100%; height: 100%; object-fit: cover; }
+        .heart-connect { font-size: 50px; color: var(--primary-color); animation: beat 1s infinite; }
+        .counter-box {
+            background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px);
+            padding: 30px 50px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.2); text-align: center;
+        }
+        .days-count {
+            font-size: 4rem; font-weight: bold; color: var(--primary-color);
+            text-shadow: 0 0 15px rgba(255, 77, 109, 0.8); margin: 10px 0;
+        }
+
+        /* --- SLIDE 2: CẦU ẢNH 3D --- */
+        .sphere-container { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; perspective: 1000px; }
+        .scene { width: 200px; height: 200px; position: relative; transform-style: preserve-3d; animation: rotateSphere 25s infinite linear; }
+        .sphere-item { position: absolute; width: 100px; height: 100px; left: 50%; top: 50%; margin-left: -50px; margin-top: -50px; backface-visibility: hidden; }
+        .sphere-item img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; border: 2px solid white; box-shadow: 0 0 15px rgba(255, 77, 109, 0.8); }
+
+        /* --- SLIDE 3: THƯ --- */
+        .letter-paper {
+            background: #fff0f3; color: #590d22; width: 90%; max-width: 600px; padding: 40px;
+            border-radius: 10px; box-shadow: 0 0 50px rgba(0,0,0,0.8);
+            font-family: 'Dancing Script', cursive; font-size: 1.6rem; line-height: 1.6;
+            transform: rotate(-2deg); max-height: 80vh; overflow-y: auto;
+        }
+
+        /* --- ANIMATIONS --- */
+        @keyframes beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.3); } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        @keyframes rotateSphere { from { transform: rotateY(0deg) rotateX(10deg); } to { transform: rotateY(360deg) rotateX(10deg); } }
+        
+        /* Mobile */
+        @media (max-width: 768px) {
+            .photo-frame { width: 100px; height: 100px; } .days-count { font-size: 2.5rem; }
+            .scene { width: 150px; height: 150px; } .sphere-item { width: 70px; height: 70px; margin-left: -35px; margin-top: -35px; }
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop>
+        <source src="music.mp3" type="audio/mpeg">
+    </audio>
+    <div id="music-control" onclick="toggleMusic()">🎵</div>
+
+    <canvas id="canvas-bg"></canvas>
+
+    <div id="start-overlay">
+        <h1 style="color:white; font-family:'Dancing Script'; margin-bottom:20px; font-size: 2rem;">Món quà tặng em ❤️</h1>
+        <p style="color: #ccc; margin-bottom: 20px; font-size: 14px;">(Bật âm lượng lên nhé)</p>
+        <button class="start-btn" onclick="startJourney()">Mở quà ngay 🎁</button>
+    </div>
+
+    <div class="slide-container">
+        
+        <div class="slide" id="slide-1">
+            <div class="couple-photo">
+                <div class="photo-frame"><img src="anh/boy.jpg" alt="Anh"></div>
+                <div class="heart-connect">❤️</div>
+                <div class="photo-frame"><img src="anh/girl.jpg" alt="Em"></div>
+            </div>
+            <div class="counter-box">
+                <p>Mình đã yêu nhau được</p>
+                <div id="days-counter" class="days-count">0</div>
+                <p>ngày rồi em nhỉ?</p>
+            </div>
+            <button class="next-btn" onclick="nextSlide(2)">Xem kỷ niệm >></button>
+        </div>
+
+        <div class="slide" id="slide-2">
+            <h2 style="position: absolute; top: 10%; font-family: 'Dancing Script'; font-size: 2.5rem; width: 100%; text-align: center; text-shadow: 0 0 10px black;">Một đời này...</h2>
+            <div class="sphere-container">
+                <div class="scene" id="photo-sphere"></div>
+            </div>
+            <button class="next-btn" style="position: absolute; bottom: 10%;" onclick="nextSlide(3)">Đọc thư >></button>
+        </div>
+
+        <div class="slide" id="slide-3">
+            <div class="letter-paper">
+                <p id="typewriter-text"></p>
+            </div>
+            <button class="next-btn" onclick="alert('Yêu em mãi mãi! ❤️')" style="margin-top: 20px;">Gửi ngàn nụ hôn</button>
+        </div>
+
+    </div>
+
+    <script>
+        // =====================================================
+        // === KHU VỰC CHỈNH SỬA DỮ LIỆU CỦA BẠN TẠI ĐÂY ===
+        // =====================================================
+
+        // 1. Ngày bắt đầu yêu (Năm, Tháng-1, Ngày)
+        // Ví dụ: Yêu ngày 14/02/2023 -> new Date(2023, 1, 14)
+        const startDate = new Date(2025, 8, 22); 
+
+        // 2. Nội dung thư (Dùng \n để xuống dòng)
+        const letterContent = "Chào em yêu,\n\nCảm ơn em đã đến bên anh. Mỗi bức ảnh ở trang trước đều là những kỷ niệm vô giá mà anh muốn giữ gìn mãi mãi.\n\nNhân ngày Valentine, chúc em luôn xinh đẹp, hạnh phúc và mãi bên cạnh anh nhé.\n\nYêu em nhiều lắm! ❤️\n\n- Anh của em -";
+
+        // 3. Danh sách ảnh kỷ niệm (Tên file trong thư mục 'anh')
+        // Bạn cứ điền tên file, code sẽ tự lặp lại nếu ít ảnh để tạo thành hình cầu đẹp
+        const imageUrls = [
+            "anh/1.jpg",
+            "anh/2.jpg",
+            "anh/3.jpg",
+            "anh/4.jpg",
+            "anh/5.jpg" 
+        ];
+
+        // =====================================================
+        // === KHÔNG CẦN SỬA CODE DƯỚI NÀY (TRỪ KHI BIẾT CODE) ===
+        // =====================================================
+
+        const audio = document.getElementById('bg-music');
+        const musicBtn = document.getElementById('music-control');
+
+        // Bắt đầu
+        function startJourney() {
+            // Chạy nhạc
+            audio.play().then(() => { 
+                musicBtn.style.display = 'flex'; 
+            }).catch(() => { 
+                alert("Hãy bấm nút nhạc 🎵 ở góc màn hình để bật tiếng nhé!"); 
+                musicBtn.style.display = 'flex'; musicBtn.classList.add('paused'); 
+            });
+
+            // Hiệu ứng chuyển cảnh vào Slide 1
+            document.getElementById('start-overlay').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('start-overlay').style.display = 'none';
+                document.getElementById('slide-1').classList.add('active');
+            }, 1000);
+            
+            updateCounter();
+            createSphere();
+        }
+
+        // Bật tắt nhạc
+        function toggleMusic() {
+            if(audio.paused) { audio.play(); musicBtn.classList.remove('paused'); }
+            else { audio.pause(); musicBtn.classList.add('paused'); }
+        }
+
+        // Chuyển Slide
+        function nextSlide(index) {
+            document.querySelectorAll('.slide').forEach(el => el.classList.remove('active'));
+            setTimeout(() => {
+                document.getElementById(`slide-${index}`).classList.add('active');
+                if(index === 3) typeWriter();
+            }, 500);
+        }
+
+        // Đếm ngày
+        function updateCounter() {
+            const now = new Date();
+            const days = Math.floor((now - startDate) / (1000 * 60 * 60 * 24));
+            document.getElementById('days-counter').innerText = days;
+        }
+
+        // Tạo cầu ảnh 3D
+        function createSphere() {
+            const scene = document.getElementById('photo-sphere');
+            let images = imageUrls;
+            // Nhân bản ảnh cho đến khi đủ ít nhất 25 tấm để tạo hình cầu đẹp
+            while(images.length < 25) { images = images.concat(imageUrls); }
+            images = images.slice(0, 30); // Giới hạn 30 tấm
+
+            images.forEach((url, i) => {
+                const el = document.createElement('div');
+                el.className = 'sphere-item';
+                
+                // Thuật toán Fibonacci Sphere
+                const phi = Math.acos(-1 + (2 * i) / images.length);
+                const theta = Math.sqrt(images.length * Math.PI) * phi;
+                const r = 160; // Bán kính cầu
+
+                const x = r * Math.cos(theta) * Math.sin(phi);
+                const y = r * Math.sin(theta) * Math.sin(phi);
+                const z = r * Math.cos(phi);
+
+                el.style.transform = `translate3d(${x}px, ${y}px, ${z}px) rotateY(${theta}rad) rotateX(${phi}rad)`;
+                el.innerHTML = `<img src="${url}" onerror="this.style.display='none'">`;
+                scene.appendChild(el);
+            });
+        }
+
+        // Hiệu ứng gõ chữ
+        let typeIndex = 0;
+        function typeWriter() {
+            const el = document.getElementById("typewriter-text");
+            if (typeIndex < letterContent.length) {
+                const char = letterContent.charAt(typeIndex);
+                el.innerHTML += (char === '\n') ? '<br>' : char;
+                typeIndex++;
+                setTimeout(typeWriter, 50); // Tốc độ gõ 50ms
+            }
+        }
+
+        // Hiệu ứng mưa tim (Canvas)
+        const canvas = document.getElementById('canvas-bg');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        let hearts = [];
+        
+        function Heart() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height - canvas.height;
+            this.size = Math.random() * 12 + 8;
+            this.speed = Math.random() * 1 + 0.5;
+            this.opacity = Math.random() * 0.5 + 0.3;
+        }
+        Heart.prototype.update = function() {
+            this.y += this.speed; 
+            if(this.y > canvas.height) { this.y = -20; this.x = Math.random() * canvas.width; }
+            this.draw();
+        }
+        Heart.prototype.draw = function() {
+            ctx.fillStyle = `rgba(255, 77, 109, ${this.opacity})`;
+            ctx.font = `${this.size}px serif`;
+            ctx.fillText('❤', this.x, this.y);
+        }
+        
+        function initHearts() { for(let i=0; i<50; i++) hearts.push(new Heart()); }
+        function animate() { 
+            ctx.clearRect(0, 0, canvas.width, canvas.height); 
+            hearts.forEach(h => h.update()); 
+            requestAnimationFrame(animate); 
+        }
+        initHearts(); animate();
+        window.onresize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+    </script>
+</body>
+</html>
